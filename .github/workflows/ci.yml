@@ -1,0 +1,109 @@
+name: CI/CD
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build & Test (Java 21 + Maven)
+    runs-on: ubuntu-latest
+    outputs:
+      has_pom: ${{ steps.check-project.outputs.has_pom }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Maven project presence
+        id: check-project
+        run: |
+          if [ -f "pom.xml" ]; then
+            echo "has_pom=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_pom=false" >> "$GITHUB_OUTPUT"
+            echo "No pom.xml found yet — CI pipeline is active and ready for Ticket 1."
+          fi
+
+      - name: Set up JDK 21 (Temurin)
+        if: steps.check-project.outputs.has_pom == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Run Maven verify (unit, architecture, domain-graph & Testcontainers)
+        if: steps.check-project.outputs.has_pom == 'true'
+        run: |
+          if [ -x "./mvnw" ] || [ -f "./mvnw" ]; then
+            chmod +x ./mvnw
+            ./mvnw -B verify
+          else
+            mvn -B verify
+          fi
+
+      - name: Upload test reports on failure
+        if: failure() && steps.check-project.outputs.has_pom == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: maven-test-reports
+          path: |
+            target/surefire-reports
+            target/failsafe-reports
+          if-no-files-found: ignore
+          retention-days: 7
+
+  package-delivery:
+    name: Package & Docker Build (CD)
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build-and-test.outputs.has_pom == 'true'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Build executable JAR
+        run: |
+          if [ -x "./mvnw" ] || [ -f "./mvnw" ]; then
+            chmod +x ./mvnw
+            ./mvnw -B -DskipTests package
+          else
+            mvn -B -DskipTests package
+          fi
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: presty-backend-jar
+          path: target/*.jar
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Validate Docker image build (if Dockerfile exists)
+        run: |
+          if [ -f "Dockerfile" ]; then
+            docker build -t presty-backend:${{ github.sha }} .
+          else
+            echo "No Dockerfile found yet — skipping container build."
+          fi
