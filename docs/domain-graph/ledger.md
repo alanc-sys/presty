@@ -1,0 +1,26 @@
+---
+id: ledger
+type: domain
+status: planned
+owner_package: com.presty.ledger
+connects_to:
+  - shared
+endpoints: []
+invariants:
+  - "ledger_entries is strictly append-only; UPDATE and DELETE operations are forbidden"
+  - "Only com.presty.ledger may access LedgerEntryRepository (enforced by ArchUnit)"
+  - "Every financial correction is recorded as a compensating entry (REVERSAL_*, LATE_FEE_WAIVED) referencing the original entry when applicable"
+  - "Reconciliation invariant: SUM(ledger_entries.amount) for a loan must always equal the sum of open installment balances"
+code_refs: []
+---
+
+# Domain: `ledger`
+
+Immutable financial source of truth for all loan balance changes (disbursements, payment allocations, late-fee accruals, waivers, and reversals).
+
+## Connections
+- Uses [[shared]] for `BigDecimal` money utilities and clock.
+- Invoked exclusively via public service API by [[loan]], [[payment]], and [[delinquency]], and queried by [[portfolio]].
+
+## Fixes & Improvements Log
+- _No changes recorded yet._

@@ -1,0 +1,14 @@
+spring:
+  jpa:
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+presty:
+  security:
+    jwt:
+      secret: ${PRESTY_JWT_SECRET:local-dev-only-secret-key-with-at-least-32-bytes-for-hs256}
+  bootstrap:
+    admin-email: ${PRESTY_BOOTSTRAP_ADMIN_EMAIL:admin@presty.local}
+    admin-password: ${PRESTY_BOOTSTRAP_ADMIN_PASSWORD:Admin1234!}

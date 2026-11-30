@@ -1,0 +1,14 @@
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+presty:
+  security:
+    jwt:
+      secret: test-only-secret-key-with-at-least-32-bytes-for-hs256-signing
+  bootstrap:
+    admin-email: admin@presty.test
+    admin-password: TestAdmin1234!

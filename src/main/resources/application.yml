@@ -1,0 +1,50 @@
+spring:
+  application:
+    name: presty-backend
+
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:presty}
+    username: ${POSTGRES_USER:presty}
+    password: ${POSTGRES_PASSWORD:presty_local_dev}
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+
+  jackson:
+    time-zone: America/Argentina/Buenos_Aires
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+
+presty:
+  currency: ARS
+  timezone: America/Argentina/Buenos_Aires
+  lender:
+    public-registration-enabled: false
+  security:
+    jwt:
+      secret: ${PRESTY_JWT_SECRET:}
+      access-token-expiration-minutes: 15
+      refresh-token-expiration-days: 7
+  bootstrap:
+    admin-email: ${PRESTY_BOOTSTRAP_ADMIN_EMAIL:}
+    admin-password: ${PRESTY_BOOTSTRAP_ADMIN_PASSWORD:}
