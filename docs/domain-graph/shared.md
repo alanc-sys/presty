@@ -23,6 +23,7 @@ code_refs:
   - com.presty.shared.error.ResourceNotFoundException
   - com.presty.shared.error.ConflictException
   - com.presty.shared.error.ForbiddenOperationException
+  - com.presty.shared.error.UnauthorizedException
   - com.presty.shared.error.GlobalExceptionHandler
   - com.presty.shared.idempotency.IdempotencyKeyId
   - com.presty.shared.idempotency.IdempotencyRecord
