@@ -32,7 +32,7 @@ class SchemaMigrationIntegrationTest {
     private JdbcTemplate jdbcTemplate;
 
     @Test
-    void flywayAppliesV1AndCreatesAllTwelveNormalizedTables() {
+    void flywayAppliesV1AndV2AndCreatesAllFifteenNormalizedTables() {
         List<String> tables = jdbcTemplate.queryForList(
                 """
                 SELECT table_name
@@ -56,7 +56,10 @@ class SchemaMigrationIntegrationTest {
                 "payment_allocations",
                 "ledger_entries",
                 "late_fee_accruals",
-                "idempotency_keys"
+                "idempotency_keys",
+                "bcra_credit_reports",
+                "payment_receipt_analyses",
+                "notification_deliveries"
         );
     }
 
@@ -70,28 +73,31 @@ class SchemaMigrationIntegrationTest {
         jdbcTemplate.update(
                 """
                 INSERT INTO users (id, email, password_hash, role, status, full_name)
-                VALUES (?, ?, NULL, 'LENDER', 'VERIFIED', 'Lender User')
+                VALUES (?, ?, NULL, 'LENDER', 'ACTIVE', 'Lender User')
                 """,
                 lenderUserId, "lender-" + lenderUserId + "@presty.test"
         );
         jdbcTemplate.update(
                 """
                 INSERT INTO users (id, email, password_hash, role, status, full_name, document_type, document_number)
-                VALUES (?, ?, '$2a$10$hash', 'BORROWER', 'VERIFIED', 'Borrower User', 'DNI', ?)
+                VALUES (?, ?, '$2a$10$hash', 'BORROWER', 'ACTIVE', 'Borrower User', 'DNI', ?)
                 """,
                 borrowerUserId, "borrower-" + borrowerUserId + "@presty.test", "DNI-" + borrowerUserId.toString().substring(0, 8)
         );
         jdbcTemplate.update(
-                "INSERT INTO lenders (id, user_id, display_name) VALUES (?, ?, 'Presty Main')",
-                lenderId, lenderUserId
+                """
+                INSERT INTO lenders (id, user_id, display_name, approval_status, invite_code, accepts_public_requests)
+                VALUES (?, ?, 'Presty Main', 'APPROVED', ?, TRUE)
+                """,
+                lenderId, lenderUserId, "INV-" + lenderId.toString().substring(0, 8)
         );
         jdbcTemplate.update(
                 """
                 INSERT INTO lender_settings (
                     lender_id, default_interest_type, default_monthly_interest_rate,
                     min_amount, max_amount, min_installments, max_installments,
-                    default_grace_days, default_daily_late_fee_rate
-                ) VALUES (?, 'FLAT_SIMPLE', 0.100000, 10000.0000, 500000.0000, 1, 12, 2, 0.010000)
+                    default_grace_days, default_daily_late_fee_rate, min_credit_score
+                ) VALUES (?, 'FLAT_SIMPLE', 0.100000, 10000.0000, 500000.0000, 1, 12, 2, 0.010000, 600)
                 """,
                 lenderId
         );
@@ -192,6 +198,73 @@ class SchemaMigrationIntegrationTest {
                 """,
                 UUID.randomUUID(), loanId, installmentId, accrualDate,
                 new BigDecimal("60000.0000"), new BigDecimal("0.010000"), new BigDecimal("600.0000"), ledgerEntryId
+        )).isInstanceOf(DataIntegrityViolationException.class);
+
+        // 6. V2 bridge & per-lender verification constraints
+        jdbcTemplate.update(
+                """
+                INSERT INTO lender_borrowers (id, lender_id, borrower_user_id, status, origin)
+                VALUES (?, ?, ?, 'PENDING_VERIFICATION', 'BRIDGE')
+                """,
+                UUID.randomUUID(), lenderId, borrowerUserId
+        );
+
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                "UPDATE lender_settings SET min_credit_score = 1200 WHERE lender_id = ?",
+                lenderId
+        )).isInstanceOf(DataIntegrityViolationException.class);
+
+        // 7. V2 BCRA cache enforces valid situation [1..6]
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                """
+                INSERT INTO bcra_credit_reports (
+                    id, user_id, cuit_cuil, worst_situation, fetch_status, expires_at
+                ) VALUES (?, ?, '20-12345678-9', 9, 'SUCCESS', NOW() + INTERVAL '24 hours')
+                """,
+                UUID.randomUUID(), borrowerUserId
+        )).isInstanceOf(DataIntegrityViolationException.class);
+
+        // 8. V2 payment_receipt_analyses enforces confidence [0..1] and 1:1 payment uniqueness
+        UUID paymentId = UUID.randomUUID();
+        jdbcTemplate.update(
+                """
+                INSERT INTO payments (id, loan_id, amount, method, payment_date, status, reported_by_user_id)
+                VALUES (?, ?, 25000.0000, 'TRANSFER', ?, 'PENDING_VERIFICATION', ?)
+                """,
+                paymentId, loanId, LocalDate.of(2026, 12, 16), borrowerUserId
+        );
+        jdbcTemplate.update(
+                """
+                INSERT INTO payment_receipt_analyses (id, payment_id, status, extracted_amount, confidence_score)
+                VALUES (?, ?, 'COMPLETED', 25000.0000, 0.9850)
+                """,
+                UUID.randomUUID(), paymentId
+        );
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                """
+                INSERT INTO payment_receipt_analyses (id, payment_id, status)
+                VALUES (?, ?, 'PENDING')
+                """,
+                UUID.randomUUID(), paymentId
+        )).isInstanceOf(DataIntegrityViolationException.class);
+
+        // 9. V2 notification_deliveries enforces UNIQUE (deduplication_key)
+        String dedupKey = "due-reminder:" + installmentId + ":2026-12-14";
+        jdbcTemplate.update(
+                """
+                INSERT INTO notification_deliveries (
+                    id, recipient_user_id, channel, event_type, deduplication_key, destination, payload_json
+                ) VALUES (?, ?, 'WHATSAPP', 'INSTALLMENT_DUE_SOON', ?, '+5491155550000', '{}'::jsonb)
+                """,
+                UUID.randomUUID(), borrowerUserId, dedupKey
+        );
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                """
+                INSERT INTO notification_deliveries (
+                    id, recipient_user_id, channel, event_type, deduplication_key, destination, payload_json
+                ) VALUES (?, ?, 'WHATSAPP', 'INSTALLMENT_DUE_SOON', ?, '+5491155550000', '{}'::jsonb)
+                """,
+                UUID.randomUUID(), borrowerUserId, dedupKey
         )).isInstanceOf(DataIntegrityViolationException.class);
     }
 }

@@ -45,3 +45,4 @@ Cross-cutting technical building blocks exposed as an `OPEN` Spring Modulith mod
 
 ## Fixes & Improvements Log
 - `Ticket #3`: Implemented full Shared Kernel (`MoneyUtils`, `BusinessClock`, `PrestyProperties`, `OpenApiConfig`, `FileStoragePort`, RFC 7807 `GlobalExceptionHandler`, and PostgreSQL-backed `IdempotencyService`).
+- `V2__bridge_model_and_integrations.sql`: Extended `PrestyProperties` with configurable Bridge guardrails (`maxPendingVerificationsPerBorrower`, `rejectionCooldownDays`) and external integration toggles (`bcra`, `ocr`, `notifications`).

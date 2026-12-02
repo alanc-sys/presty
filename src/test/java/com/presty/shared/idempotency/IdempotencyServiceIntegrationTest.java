@@ -43,11 +43,11 @@ class IdempotencyServiceIntegrationTest {
         userB = UUID.randomUUID();
 
         jdbcTemplate.update(
-                "INSERT INTO users (id, email, role, status, full_name) VALUES (?, ?, 'LENDER', 'VERIFIED', 'User A')",
+                "INSERT INTO users (id, email, role, status, full_name) VALUES (?, ?, 'LENDER', 'ACTIVE', 'User A')",
                 userA, "a-" + userA + "@presty.test"
         );
         jdbcTemplate.update(
-                "INSERT INTO users (id, email, role, status, full_name) VALUES (?, ?, 'LENDER', 'VERIFIED', 'User B')",
+                "INSERT INTO users (id, email, role, status, full_name) VALUES (?, ?, 'LENDER', 'ACTIVE', 'User B')",
                 userB, "b-" + userB + "@presty.test"
         );
     }
