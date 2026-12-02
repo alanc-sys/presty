@@ -53,3 +53,4 @@ Manages user authentication, unique global identity, reusable documentary profil
 ## Fixes & Improvements Log
 - `V2__bridge_model_and_integrations.sql`: Shifted borrower KYC verification from central `ADMIN` queue to per-lender ownership (`lender_borrowers`); narrowed `users.status` to `ACTIVE | SUSPENDED | BANNED` and added `profile_completed_at` and global ban audit columns.
 - `Ticket #5`: Implemented full `identity` module (stateless HS256 JWT access/refresh tokens with immediate revocation on suspend/ban, `BCrypt`, reusable documentary profile, `ADMIN` moderation, `BootstrapAdminSeeder`, and public `IdentityFacade`).
+- Added configurable CORS (`presty.security.cors.allowed-origins` / `PRESTY_CORS_ALLOWED_ORIGINS`) in `SecurityConfig` permitting `Authorization` and `Idempotency-Key` headers for web clients (`presty-web`).

@@ -151,6 +151,7 @@ With the `local` profile active:
 | `POSTGRES_HOST` / `POSTGRES_PORT` / `POSTGRES_DB` | `localhost` / `5432` / `presty` | PostgreSQL connection target |
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` | `presty` / `presty_local_dev` | PostgreSQL credentials |
 | `PRESTY_JWT_SECRET` | _(required outside `local`/`test`)_ | HS256 signing secret (minimum 32 bytes) |
+| `PRESTY_CORS_ALLOWED_ORIGINS` | `http://localhost:5173,http://localhost:3000` | Comma-separated allowed CORS origins for web frontends (`presty-web`) |
 | `PRESTY_BOOTSTRAP_ADMIN_EMAIL` / `PRESTY_BOOTSTRAP_ADMIN_PASSWORD` | _(optional; set in `local`)_ | Seeds the initial `ADMIN` account on startup if absent |
 | `PRESTY_BCRA_ENABLED` / `PRESTY_BCRA_CACHE_TTL_HOURS` | `false` / `24` | Enables external BCRA bureau lookups and configures cache TTL |
 | `PRESTY_OCR_ENABLED` | `false` | Enables async AI receipt OCR extraction |
