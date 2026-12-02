@@ -39,7 +39,19 @@ presty:
   currency: ARS
   timezone: America/Argentina/Buenos_Aires
   lender:
-    public-registration-enabled: false
+    public-registration-enabled: true
+  bridge:
+    max-pending-verifications-per-borrower: 5
+    rejection-cooldown-days: 30
+  integrations:
+    bcra:
+      enabled: ${PRESTY_BCRA_ENABLED:false}
+      cache-ttl-hours: ${PRESTY_BCRA_CACHE_TTL_HOURS:24}
+    ocr:
+      enabled: ${PRESTY_OCR_ENABLED:false}
+    notifications:
+      whatsapp-enabled: ${PRESTY_WHATSAPP_ENABLED:false}
+      email-enabled: ${PRESTY_EMAIL_ENABLED:false}
   security:
     jwt:
       secret: ${PRESTY_JWT_SECRET:}

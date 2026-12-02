@@ -20,6 +20,8 @@ endpoints:
   - "GET /api/v1/loans/{id}/installments"
   - "GET /api/v1/loans/{id}/ledger"
 invariants:
+  - "Borrowers must be globally ACTIVE in identity and verified (ACTIVE) in lender_borrowers for the target lender (respecting assigned credit_limit if set) before requesting or receiving a loan"
+  - "Only ADMIN-APPROVED active lenders may approve or disburse loans"
   - "Simulation terms come from lender_settings and are frozen as an immutable snapshot on PENDING_APPROVAL requests"
   - "Lender approval accepts and disburses the exact simulated terms without editing rates or installments; otherwise the request must be rejected"
   - "Amortization strategies (FLAT_SIMPLE, FRENCH_AMORTIZATION) live in pure Java under domain.engine with zero Spring/JPA imports"
@@ -33,10 +35,11 @@ code_refs: []
 Owns loan simulation, pure amortization schedule generation, frozen loan requests, lender approval/disbursement, and installment lifecycle.
 
 ## Connections
-- Validates borrower status via [[identity]] and default terms/limits via [[lender]].
+- Validates global user status via [[identity]] and lender approval, default terms, and verified `lender_borrowers` eligibility/credit limits via [[lender]].
 - Records `DISBURSEMENT` entries through [[ledger]] upon approval/direct creation.
 - Mutated under `SELECT ... FOR UPDATE` lock by [[payment]] and [[delinquency]].
 - Read by [[creditprofile]] and [[portfolio]].
+- Emits domain events consumed asynchronously by [[notification]].
 
 ## Fixes & Improvements Log
-- _No changes recorded yet._
+- `V2__bridge_model_and_integrations.sql`: Aligned loan origination eligibility with two-step Bridge flow (lender must be `APPROVED` and borrower must be verified `ACTIVE` in `lender_borrowers` with `credit_limit` enforcement).

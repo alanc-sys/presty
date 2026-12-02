@@ -9,26 +9,27 @@ endpoints:
   - "POST /api/v1/auth/register"
   - "POST /api/v1/auth/login"
   - "POST /api/v1/auth/refresh"
-  - "PUT /api/v1/kyc/profile"
-  - "GET /api/v1/admin/kyc/pending"
-  - "POST /api/v1/admin/users/{id}/verify"
-  - "POST /api/v1/admin/users/{id}/reject"
+  - "GET /api/v1/profile/identity"
+  - "PUT /api/v1/profile/identity"
+  - "POST /api/v1/admin/users/{id}/suspend"
   - "POST /api/v1/admin/users/{id}/ban"
   - "POST /api/v1/admin/users/{id}/unban"
 invariants:
   - "Global user identity is unique by email and document_number to enable cross-lender credit visibility"
-  - "Borrowers cannot request loans until KYC status is VERIFIED and account is not BANNED"
+  - "Global user account status is strictly ACTIVE, SUSPENDED, or BANNED; borrower KYC verification is owned per lender in lender_borrowers rather than by a central ADMIN queue"
+  - "Borrowers must complete their reusable documentary profile (document_type, document_number, phone, address, document_file_key) once before requesting verification from any lender"
+  - "Access to a borrower's personal documents is strictly scoped to lenders with an existing lender_borrowers relationship (PENDING_VERIFICATION, ACTIVE, or BLOCKED) and the borrower themselves"
   - "MVP authentication uses internal JWT (access + refresh); OAuth2 social login is deferred while keeping password_hash nullable for future providers"
 code_refs: []
 ---
 
 # Domain: `identity`
 
-Manages user authentication, global identity, basic KYC verification workflow, and platform-level bans.
+Manages user authentication, unique global identity, reusable documentary profile (`users.profile_completed_at`), and platform-level suspensions/bans (`ADMIN`).
 
 ## Connections
-- Uses [[shared]] for configuration, clock, and RFC 7807 error handling.
-- Referenced by [[lender]], [[loan]], [[payment]], and [[creditprofile]].
+- Uses [[shared]] for configuration, `FileStoragePort`, clock, and RFC 7807 error handling.
+- Referenced by [[lender]], [[loan]], [[payment]], [[creditprofile]], and [[notification]].
 
 ## Fixes & Improvements Log
-- _No changes recorded yet._
+- `V2__bridge_model_and_integrations.sql`: Shifted borrower KYC verification from central `ADMIN` queue to per-lender ownership (`lender_borrowers`); narrowed `users.status` to `ACTIVE | SUSPENDED | BANNED` and added `profile_completed_at` and global ban audit columns.

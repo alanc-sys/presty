@@ -13,12 +13,44 @@ public record PrestyProperties(
         @NotBlank String currency,
         @NotBlank String timezone,
         @NotNull @Valid LenderProperties lender,
+        @NotNull @Valid BridgeProperties bridge,
+        @NotNull @Valid IntegrationsProperties integrations,
         @NotNull @Valid SecurityProperties security,
         @NotNull @Valid BootstrapProperties bootstrap
 ) {
 
     public record LenderProperties(
             boolean publicRegistrationEnabled
+    ) {
+    }
+
+    public record BridgeProperties(
+            @Positive int maxPendingVerificationsPerBorrower,
+            @Positive int rejectionCooldownDays
+    ) {
+    }
+
+    public record IntegrationsProperties(
+            @NotNull @Valid BcraProperties bcra,
+            @NotNull @Valid OcrProperties ocr,
+            @NotNull @Valid NotificationsProperties notifications
+    ) {
+    }
+
+    public record BcraProperties(
+            boolean enabled,
+            @Positive int cacheTtlHours
+    ) {
+    }
+
+    public record OcrProperties(
+            boolean enabled
+    ) {
+    }
+
+    public record NotificationsProperties(
+            boolean whatsappEnabled,
+            boolean emailEnabled
     ) {
     }
 
