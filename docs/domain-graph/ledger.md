@@ -1,7 +1,7 @@
 ---
 id: ledger
 type: domain
-status: planned
+status: implemented
 owner_package: com.presty.ledger
 connects_to:
   - shared
@@ -11,7 +11,14 @@ invariants:
   - "Only com.presty.ledger may access LedgerEntryRepository (enforced by ArchUnit)"
   - "Every financial correction is recorded as a compensating entry (REVERSAL_*, LATE_FEE_WAIVED) referencing the original entry when applicable"
   - "Reconciliation invariant: SUM(ledger_entries.amount) for a loan must always equal the sum of open installment balances"
-code_refs: []
+code_refs:
+  - com.presty.ledger.LedgerEntryType
+  - com.presty.ledger.LedgerEntryView
+  - com.presty.ledger.LedgerEntryCommand
+  - com.presty.ledger.LedgerFacade
+  - com.presty.ledger.domain.LedgerEntry
+  - com.presty.ledger.persistence.LedgerEntryRepository
+  - com.presty.ledger.application.LedgerService
 ---
 
 # Domain: `ledger`
@@ -20,7 +27,7 @@ Immutable financial source of truth for all loan balance changes (disbursements,
 
 ## Connections
 - Uses [[shared]] for `BigDecimal` money utilities and clock.
-- Invoked exclusively via public service API by [[loan]], [[payment]], and [[delinquency]], and queried by [[portfolio]].
+- Invoked exclusively via public `LedgerFacade` by [[loan]], [[payment]], and [[delinquency]], and queried by [[portfolio]].
 
 ## Fixes & Improvements Log
-- _No changes recorded yet._
+- `Ticket #7`: Implemented append-only `LedgerEntry` entity, ArchUnit-protected `LedgerEntryRepository`, and `LedgerFacade`/`LedgerService` with atomic `balance_after` calculation and negative-balance protection.
