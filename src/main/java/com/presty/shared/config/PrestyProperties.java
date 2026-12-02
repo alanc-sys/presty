@@ -5,7 +5,10 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.ConstructorBinding;
 import org.springframework.validation.annotation.Validated;
+
+import java.util.List;
 
 @Validated
 @ConfigurationProperties(prefix = "presty")
@@ -55,8 +58,27 @@ public record PrestyProperties(
     }
 
     public record SecurityProperties(
-            @NotNull @Valid JwtProperties jwt
+            @NotNull @Valid JwtProperties jwt,
+            CorsProperties cors
     ) {
+        @ConstructorBinding
+        public SecurityProperties {
+            if (cors == null) {
+                cors = new CorsProperties(List.of("http://localhost:5173", "http://localhost:3000"));
+            }
+        }
+
+        public SecurityProperties(JwtProperties jwt) {
+            this(jwt, new CorsProperties(List.of("http://localhost:5173", "http://localhost:3000")));
+        }
+    }
+
+    public record CorsProperties(
+            List<String> allowedOrigins
+    ) {
+        public CorsProperties {
+            allowedOrigins = allowedOrigins == null ? List.of() : List.copyOf(allowedOrigins);
+        }
     }
 
     public record JwtProperties(
