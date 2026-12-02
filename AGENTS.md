@@ -6,15 +6,16 @@ This repository contains the **Presty** backend (`Java 21`, `Spring Boot 3`, `Ma
 
 Presty is structured as a **modular monolith** with strict domain boundaries verified by Spring Modulith and ArchUnit:
 
-- `com.presty.shared` — Shared Kernel (`OPEN` module): money utilities, business clock, idempotency, error handling (RFC 7807), storage ports.
-- `com.presty.identity` — Authentication (JWT), user lifecycle, KYC verification, global ban.
-- `com.presty.lender` — Lender profiles, default lending rules (`lender_settings`), N:M `lender_borrowers` relationships and local blocks.
+- `com.presty.shared` — Shared Kernel (`OPEN` module): money utilities, business clock, idempotency, error handling (RFC 7807), storage ports, typed properties.
+- `com.presty.identity` — Authentication (JWT), unique global user lifecycle, reusable documentary profile, and `ADMIN` global suspensions/bans.
+- `com.presty.lender` — Lender onboarding & `ADMIN` approval, default lending rules (`lender_settings`, `lender_allowed_frequencies`), opt-in Bridge directory, invite codes, and per-lender borrower verification/blocks (`lender_borrowers`).
 - `com.presty.loan` — Simulation, pure amortization engines (`FLAT_SIMPLE`, `FRENCH_AMORTIZATION`), frozen loan requests, approval/disbursement.
 - `com.presty.ledger` — Append-only immutable financial ledger (`ledger_entries`) and reconciliation.
-- `com.presty.payment` — Payment reporting, confirmation/rejection, pure `PaymentWaterfallEngine`, LIFO reversals.
+- `com.presty.payment` — Payment reporting, async AI receipt OCR assistance (`payment_receipt_analyses`), confirmation/rejection, pure `PaymentWaterfallEngine`, LIFO reversals.
 - `com.presty.delinquency` — Scheduled daily late-fee accrual (`00:05 America/Argentina/Buenos_Aires`) and manual waivers.
-- `com.presty.creditprofile` — Cross-lender aggregated credit profile and deterministic score (`0–1000`).
+- `com.presty.creditprofile` — Relationship-scoped cross-lender credit profile, deterministic score (`0–1000`), and cached BCRA external bureau reports (`bcra_credit_reports`).
 - `com.presty.portfolio` — Lender portfolio summary and upcoming due installments.
+- `com.presty.notification` — Event-driven asynchronous WhatsApp & Email dispatcher with idempotent `notification_deliveries`.
 
 ## Mandatory Engineering Invariants
 
