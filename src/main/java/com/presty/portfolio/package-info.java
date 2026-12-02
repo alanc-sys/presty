@@ -1,5 +1,5 @@
 @org.springframework.modulith.ApplicationModule(
         displayName = "Lender Portfolio & Analytics",
-        allowedDependencies = {"shared", "lender", "loan", "ledger"}
+        allowedDependencies = {"shared", "identity", "lender", "loan", "ledger"}
 )
 package com.presty.portfolio;
